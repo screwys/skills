@@ -1,0 +1,30 @@
+---
+name: android-emulator
+description: "Use when an Android app check needs a device: starting, driving, screenshotting or stopping the local Android emulator, and building or installing the app on it. Physical phone installs only follow from the project's own instructions."
+---
+
+# Android Emulator
+
+Do Android launch, crash and UI checks on the emulator, not a phone, through `scripts/emu.py` in this
+skill's folder; `--help` lists the commands and the project settings it reads from `.local/emu.toml`.
+It boots the emulator headless when a command needs it, shuts it down after 15 idle minutes and only
+ever talks to the emulator. Never start, stop or `adb` it by hand.
+
+- `emu.py install` runs the project's install command, then opens the app. A project without
+  `.local/emu.toml` gets one before the first install: the AVD, the app's package id and the command
+  that builds and installs it on `$ANDROID_SERIAL`.
+- Find and press things with `tree` and `tap TEXT`. Read a `shot` (`--crop` for a detail) only for
+  the look, and delete the PNGs when done.
+- Every session and project shares the one emulator: one app, one screen. When `emu.py` notes another
+  session on it, another build may be installed; install yours again before trusting what you see.
+- Its app data is disposable: clear or reset it (`emu.py adb shell pm clear …`) when a check needs
+  it, without asking.
+- Missing app state is setup, not a blocker: add it (a local server through `10.0.2.2`, sample files
+  with `emu.py adb push`) and finish the check instead of reporting it.
+- The emulator doesn't replace a phone the project names, and nothing here installs on one. Never
+  screenshot, dump or drive a phone's UI.
+
+An x86_64 AVD's config needs `hw.gpu.enabled=yes` and `hw.gpu.mode=host`: with the avdmanager
+defaults it exits silently during cold boot, and `-gpu swiftshader*` crashes at startup. Host GPU mode
+takes the desktop session's `DISPLAY`. It uses about 4 GB of RAM, so don't run it next to another
+heavy build.

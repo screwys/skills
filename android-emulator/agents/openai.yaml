@@ -1,0 +1,4 @@
+interface:
+  display_name: "Android Emulator"
+  short_description: "Boot, install on and drive the local Android emulator headless."
+  default_prompt: "Use $android-emulator to install the app on the emulator and check it."

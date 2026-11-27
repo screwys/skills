@@ -1,0 +1,4 @@
+interface:
+  display_name: "Headless GUI"
+  short_description: "Build, run and drive a Linux desktop app in a private headless compositor."
+  default_prompt: "Use $headless-gui to run the app headless and check how it looks and responds."
