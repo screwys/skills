@@ -12,8 +12,4 @@ Each script's `--help` lists its commands and settings.
 
 ## Install
 
-Clone the repository and link the skill folders into `~/.claude/skills` (Claude Code) or
-`~/.agents/skills` (Codex):
-
-    git clone https://github.com/screwys/skills ~/Projects/skills
-    ln -s ~/Projects/skills/headless-gui ~/.claude/skills/headless-gui
+Clone the repository and link the skill folders into `skills` folder of your project or harness.
