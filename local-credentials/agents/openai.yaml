@@ -1,0 +1,4 @@
+interface:
+  display_name: "Local Credentials"
+  short_description: "Read and update credentials in a scoped Proton Pass vault without exposing them."
+  default_prompt: "Use $local-credentials to store this API key in the Automation vault."

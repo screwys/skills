@@ -1,0 +1,4 @@
+interface:
+  display_name: "Rescue"
+  short_description: "Run and verify work on a paired machine or VM through Rescue."
+  default_prompt: "Use $rescue to check this on my Windows VM."

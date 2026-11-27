@@ -1,0 +1,4 @@
+interface:
+  display_name: "CalDAV"
+  short_description: "Add and edit calendar events and todos with plann, scoped to what was asked."
+  default_prompt: "Use $caldav to add this to my calendar."
