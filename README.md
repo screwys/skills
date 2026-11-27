@@ -1,6 +1,6 @@
 # skills
 
-Agent skills for checking apps the way a user sees them, for Claude Code and Codex.
+My skills that I use across my projects. This all started because gtk4-broadway kept getting broken (also deprecated) so this does wonders for checking GTK apps. Android emulator skill just makes things way easier.
 
 - `android-emulator`: boots the Android emulator headless, installs the project's app and drives it
   (`tree`, `tap`, `shot`, `log`). Settings: `.local/emu.toml` in the project's main checkout.
