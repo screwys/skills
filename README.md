@@ -10,16 +10,12 @@ My skills that I use across my projects. This all started because gtk4-broadway 
 
 Each script's `--help` lists its commands and settings.
 
-## My setup
+## homelab
 
-These are written for my machines and servers, and show how I scope an agent's access:
-
-- `caldav`: adds and edits events and todos on my Radicale server with `plann`, touching only
-  the items a request names.
+- `rescue`: low-quality localsend + ssh. easy file sharing for VMs, and also runs and checks work on a paired machine or VM through
+  [Rescue](https://github.com/screwys/rescue),
+- `caldav`: adds and edits events and todos on my Radicale server with `plann`.
 - `local-credentials`: works with secrets in a dedicated Proton Pass vault through `pass-cli`
-  without ever printing them.
-- `rescue`: runs and checks work on a paired machine or VM through
-  [Rescue](https://github.com/screwys/rescue), only when asked.
 
 ## Install
 
