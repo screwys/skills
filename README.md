@@ -4,10 +4,16 @@ My skills that I use across my projects.  `headless-gui` is particularly useful 
 
 - `headless-gui`: builds a Linux desktop app and runs it in a private headless mutter with its own
   D-Bus, PipeWire and accessibility bus, then drives it (`tree`, `click`, `shot`, `type`, Orca
-  `speech`). Settings: `.local/gui.toml`, with an optional hooks module for profile data.
+  `speech`). Settings: the repo's `headless-gui.toml` (root or a folder right below it), with an
+  optional hooks module for profile data.
 - `android-emulator`: boots the Android emulator headless, installs the project's app and drives it
-  (`tree`, `tap`, `shot`, `log`). Settings: `.local/emu.toml` in the project's main checkout.
-  
+  (`tree`, `tap`, `shot`, `log`). Settings: the repo's `android-emulator.toml` (root or a folder right
+  below it).
+- `qemu-vm`: boots local QEMU VMs (macOS, Windows, anything with a QMP socket) headless and drives
+  their screen (`shot`, `click`, `key`, `type`), with commands over SSH. `keymap probe`/`learn` measure
+  a guest's keyboard layout so `type` works on any layout. Settings: `config.toml` in the skill's
+  folder. Includes an unattended Windows 11 setup (key-only SSH, autologin, telemetry and ads off).
+
 Each script's `--help` lists its commands and settings.
 
 ## homelab
