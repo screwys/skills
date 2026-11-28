@@ -4,7 +4,8 @@ One emulator for every session and project. Any command boots it when it is down
 down after 15 idle minutes, so there is nothing to stop and nobody stops it under another session.
 It only ever talks to the emulator, never to a phone.
 
-The project's settings are in .local/emu.toml of its main checkout:
+The project's settings are in android-emulator.toml, in its main checkout's root or a folder right
+below it (an ignored .local/, say):
   avd = "Pixel35"            the AVD to boot (default: the only one there is)
   package = "org.example.app"   the app that open and log mean
   install = ["./gradlew", "installDebug"]   builds and installs it, run in the current checkout
@@ -34,18 +35,35 @@ USED = STATE / "used"
 IDLE = 15 * 60
 
 
-def project():
-    """emu.toml of the main checkout, so session workspaces share it; empty outside a project."""
+def main_checkout():
+    """The main checkout, so session workspaces share its settings; None outside a project."""
     common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
                             capture_output=True, text=True).stdout.strip()
-    path = pathlib.Path(common).parent / ".local/emu.toml" if common else None
-    return tomllib.loads(path.read_text()) if path and path.exists() else {}
+    return pathlib.Path(common).parent if common else None
+
+
+def config_file():
+    """android-emulator.toml in the main checkout's root or a folder right below it; None when absent."""
+    main = main_checkout()
+    if not main:
+        return None
+    found = [path for path in [main / "android-emulator.toml", *sorted(main.glob("*/android-emulator.toml"))]
+             if path.is_file()]
+    if len(found) > 1:
+        sys.exit("several android-emulator.toml files: " + ", ".join(map(str, found)))
+    return found[0] if found else None
+
+
+def project():
+    """The project's settings; empty outside a project or without the file."""
+    path = config_file()
+    return tomllib.loads(path.read_text()) if path else {}
 
 
 def setting(name):
     value = project().get(name)
     if not value:
-        sys.exit(f"`{name}` is not set in .local/emu.toml of this project's main checkout")
+        sys.exit(f"`{name}` is not set in this project's android-emulator.toml ({config_file() or 'none found'})")
     return value
 
 
@@ -55,7 +73,7 @@ def avd():
     names = subprocess.run([str(SDK / "emulator/emulator"), "-list-avds"], capture_output=True,
                            text=True).stdout.split()
     if len(names) != 1:
-        sys.exit(f"{len(names)} AVDs ({', '.join(names)}); name one as `avd` in .local/emu.toml")
+        sys.exit(f"{len(names)} AVDs ({', '.join(names)}); name one as `avd` in android-emulator.toml")
     return names[0]
 
 

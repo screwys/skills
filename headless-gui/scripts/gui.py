@@ -3,10 +3,11 @@
 One isolated run per Claude session (its own D-Bus, PipeWire, accessibility bus, compositor and XDG
 folders), so parallel sessions never meet. Coordinates are screenshot pixels; the window fills the screen.
 
-The project's settings are in .local/gui.toml of its main checkout; commands run in the current checkout:
+The project's settings are in headless-gui.toml, in its main checkout's root or a folder right below
+it (an ignored .local/, say); commands run in the current checkout:
   build = [["meson", "compile", "-C", "build"]]   the commands that build the app, in order
   run = ["build/src/app"]                          the app's command line
-  hooks = "scripts/gui_project.py"                 optional, beside gui.toml; see the end of this help
+  hooks = "gui_project.py"                         optional, beside headless-gui.toml; see the end
   [env]                                            the app's environment; an exported variable wins
   RUST_LOG = "info"
 
@@ -35,7 +36,7 @@ gui.py stop
 the main checkout: app.log, compositor.log, and profile/ with the app's XDG folders.
 `start --fatal-criticals` aborts the app on a GLib critical.
 
-Hooks, all optional, in the module gui.toml names:
+Hooks, all optional, in the module headless-gui.toml names:
   add_arguments(parser)          more `start` options
   prepare(profile, args, size)   fill the profile (config/, data/, cache/, state/, home/) before the
                                  app starts; returns a JSON dict kept with the run, whose "message"
@@ -54,7 +55,6 @@ def git(*args):
 # runs belong to the main checkout, which every workspace shares.
 CHECKOUT = pathlib.Path(git("--show-toplevel") or ".").resolve()
 MAIN = pathlib.Path(git("--path-format=absolute", "--git-common-dir") or CHECKOUT / ".git").parent
-SETTINGS = MAIN / ".local/gui.toml"
 RUNS = MAIN / ".local/tmp/gui"
 # Widgets listed even without a name.
 CONTROLS = ("button", "toggle button", "check box", "radio button", "switch", "link", "page tab", "combo box",
@@ -64,10 +64,24 @@ PASSIVE = ("label", "image", "grouping", "list", "panel", "dialog", "frame", "ta
 BUTTONS = {"left": 272, "right": 273, "middle": 274}
 
 
+def config_file():
+    """headless-gui.toml in the main checkout's root or a folder right below it; None when absent."""
+    found = [path for path in [MAIN / "headless-gui.toml", *sorted(MAIN.glob("*/headless-gui.toml"))]
+             if path.is_file()]
+    if len(found) > 1:
+        sys.exit("several headless-gui.toml files: " + ", ".join(map(str, found)))
+    return found[0] if found else None
+
+
+def project_settings():
+    path = config_file()
+    return tomllib.loads(path.read_text()) if path else {}
+
+
 def settings():
-    if not SETTINGS.exists():
-        sys.exit(f"{SETTINGS} is missing; it names the build commands and the app (gui.py --help)")
-    return tomllib.loads(SETTINGS.read_text())
+    return project_settings() or sys.exit(
+        f"no headless-gui.toml in {MAIN} or a folder right below it; it names the build commands and the app "
+        "(gui.py --help)")
 
 
 def hooks(path):
@@ -496,14 +510,14 @@ def start(folder, args, module, project):
     size = tuple(int(part) for part in args.size.split("x"))
     extra = make_profile(folder / "profile", args, size, module)
     screen = tuple(int(part) for part in args.screen.split("x")) if args.screen else size
-    command = list(project.get("run") or sys.exit(f"{SETTINGS} names no `run` command"))
+    command = list(project.get("run") or sys.exit(f"{config_file()} names no `run` command"))
     if args.binary:
         command[0] = args.binary
     if "/" in command[0]:
         command[0] = str((CHECKOUT / command[0]).resolve())
     options = extra | dict(size=size, screen=screen, run=command, checkout=str(CHECKOUT), built=not args.binary,
                            env={key: os.environ.get(key, str(value)) for key, value in project.get("env", {}).items()},
-                           hooks=str(SETTINGS.parent / project["hooks"]) if project.get("hooks") else None,
+                           hooks=str(config_file().parent / project["hooks"]) if project.get("hooks") else None,
                            fatal_criticals=args.fatal_criticals, orca=args.orca)
     (folder / "options.json").write_text(json.dumps(options))
     profile = folder / "profile"
@@ -566,8 +580,8 @@ def main():
     commands.add_parser("log").add_argument("lines", type=int, nargs="?", default=40)
     commands.add_parser("speech").add_argument("lines", type=int, nargs="?", default=20)
     commands.add_parser("stop")
-    project = tomllib.loads(SETTINGS.read_text()) if SETTINGS.exists() else {}
-    module = hooks(SETTINGS.parent / project["hooks"] if project.get("hooks") else None)
+    project = project_settings()
+    module = hooks(config_file().parent / project["hooks"] if project.get("hooks") else None)
     hook(module, "add_arguments", begin)
     args = parser.parse_args()
     folder = RUNS / args.run

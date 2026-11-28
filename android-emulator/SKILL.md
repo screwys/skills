@@ -6,12 +6,14 @@ description: "Use when an Android app check needs a device: starting, driving, s
 # Android Emulator
 
 Do Android launch, crash and UI checks on the emulator, not a phone, through `scripts/emu.py` in this
-skill's folder; `--help` lists the commands and the project settings it reads from `.local/emu.toml`.
+skill's folder; `--help` lists the commands and the project's settings in `android-emulator.toml`,
+which lives in the repo's root or a folder right below it.
 It boots the emulator headless when a command needs it, shuts it down after 15 idle minutes and only
 ever talks to the emulator. Never start, stop or `adb` it by hand.
 
 - `emu.py install` runs the project's install command, then opens the app. A project without
-  `.local/emu.toml` gets one before the first install: the AVD, the app's package id and the command
+  `android-emulator.toml` gets one before the first install, in a folder the repo ignores unless it
+  should be shared: the AVD, the app's package id and the command
   that builds and installs it on `$ANDROID_SERIAL`.
 - Find and press things with `tree` and `tap TEXT`. Read a `shot` (`--crop` for a detail) only for
   the look, and delete the PNGs when done.
