@@ -1,0 +1,4 @@
+interface:
+  display_name: "QEMU VM"
+  short_description: "Boot, drive and check apps in local macOS and Windows VMs headless."
+  default_prompt: "Use $qemu-vm to install the app in the VM and check it."
