@@ -17,27 +17,36 @@ arguments is the user's windowed launch; `start` uses a VM that is already runni
 - `type` goes through the guest's layout in `keys/VM.json`, US without one. For another layout: start
   a capture in the guest (a terminal running `cat > FILE`), run `keymap probe`, end the capture, copy
   the file back over ssh and run `keymap learn FILE`.
-- Guests have no GPU and render in software: animations take seconds, and GTK apps' default renderer
-  stalls each launch while shaders compile on the CPU. Start them with `GSK_RENDERER=cairo` unless the
-  check is about GPU rendering.
+- A guest without a GPU renders in software: animations take seconds, and GTK apps' default renderer
+  stalls each launch while shaders compile on the CPU. Start them there with `GSK_RENDERER=cairo`
+  unless the check is about GPU rendering.
 - Guests start at volume 0, unmuted. For a sound check raise the volume, set it back to 0 afterwards,
   and ask the user whether they heard it.
 
-## macOS guests (OSX-KVM)
+## macOS guests
 
 - They are Intel Macs: Tahoe 26 is the last macOS for Intel, and arm64 binaries don't run.
+- [reims-vgpu](https://github.com/steelbrain/reims-vgpu) gives them a Metal GPU on the host's Vulkan
+  driver (macOS 26.4+, Linux 7.2+). Its `scripts/install-ctl.sh` builds its QEMU (inside a toolbox on
+  an immutable host). `reims-ctl create NAME --disk DISK --disk-mode in-place` adopts a disk; its
+  OpenCore image must present the disk's old Mac (`reims-util opencore --serial … --mlb … --uuid …
+  --rom …`, plus `reims-ctl`'s `--add-kext` set), or macOS reruns Setup Assistant. `reims-ctl command
+  NAME` is the launcher: add the ssh `hostfwd`, put `-qmp` beside it, and set `REIMS_VGPU_WINDOW=0`
+  for headless.
 - Homebrew's installer refuses Intel. A clone in `/usr/local/Homebrew` with `brew` linked into
   `/usr/local/bin` works unsupported: casks install, formulae build from source. Non-login ssh shells
   lack `/usr/local/bin`; use `zsh -lc '…'`.
 - Gatekeeper's "Not Opened" and "Open “X”?" dialogs default to Move to Trash, so never press Return
   in them; run `xattr -dr com.apple.quarantine` on an unnotarized app before its first launch.
-- The scroll wheel doesn't register; click the scroll bar track. Set the volume with
-  `osascript -e 'set volume output volume 50'`.
+- The scroll wheel may not register; click the scroll bar track. Set the volume with
+  `osascript -e 'set volume output volume 50'`. A virtio sound device comes up at full volume every
+  boot, so a LaunchAgent running `osascript -e 'set volume output volume 0'` at login keeps it at 0.
 - A stop in the first minute after boot stalls; `stop` forces power-off after 60 s. A hung
   WindowServer ends in a kernel panic ("NMIPI … cross-call timeout") and a reboot: a VM limit.
-- OpenCore's picker boots its default after 2 s and any key stops the countdown, so send
-  `key left` every 0.2 s through a reboot to hold it. Space then shows Recovery: a root shell with no
-  password and the data volume under `/Volumes`, for repairing SSH or sudo.
+- An OpenCore picker that is shown (`reims-util opencore --show-picker`) boots its default after a
+  few seconds and any key stops the countdown, so send `key left` every 0.2 s through a reboot to
+  hold it, then pick Recovery: a root shell with no password and the data volume under `/Volumes`,
+  for repairing SSH or sudo. Hidden, it ignores keys sent over QMP.
 
 ## Windows guests
 

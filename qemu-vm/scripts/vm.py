@@ -4,7 +4,7 @@ Commands inside a VM go over SSH; this script is for its screen and power.
 
 The VMs are in config.toml in this skill's folder:
   [vms.macos]
-  folder = "~/VMs/OSX-KVM"                  where QEMU makes qmp.sock (-qmp unix:qmp.sock,server=on,wait=off)
+  folder = "~/VMs/macos"                    where QEMU makes qmp.sock (-qmp unix:qmp.sock,server=on,wait=off)
   launch = ["./macos.sh", "-display", "none"]   run in folder to boot it headless
   ssh = "macos-vm"                          the ssh host for ready, shutdown and your own commands
   ready = "stat -f %Su /dev/console"        run over ssh; the desktop is up once it prints ready_output
@@ -57,7 +57,10 @@ class QMP:
     def __init__(self, folder):
         self.s = socket.socket(socket.AF_UNIX)
         self.s.settimeout(60)  # QEMU serves one QMP client at a time; wait for the previous one
-        self.s.connect(str(folder / "qmp.sock"))
+        try:
+            self.s.connect(str(folder / "qmp.sock"))
+        except (FileNotFoundError, ConnectionRefusedError):
+            sys.exit(f"the VM in {folder} is not running (no QMP at qmp.sock); `start` boots it")
         self.f = self.s.makefile("rw")
         self.f.readline()
         self.cmd("qmp_capabilities")
