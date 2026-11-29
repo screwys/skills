@@ -113,6 +113,10 @@ def make_profile(profile, args, size, module):
     for name in ("config", "data", "state", "cache", "home"):
         (profile / name).mkdir(parents=True)
     (profile / "runtime").mkdir(mode=0o700)
+    # An app that runs git or jj on a real checkout needs the user's ignores, identity and signing.
+    for real, link in ((".gitconfig", "home/.gitconfig"), (".config/git", "config/git"), (".config/jj", "config/jj")):
+        if (pathlib.Path.home() / real).exists():
+            (profile / link).symlink_to(pathlib.Path.home() / real)
     # The private PipeWire only carries the screen; it must not open sound or camera devices.
     wireplumber = profile / "config/wireplumber/wireplumber.conf.d"
     wireplumber.mkdir(parents=True)
