@@ -3,17 +3,21 @@
 One emulator for every session and project. Any command boots it when it is down, and it shuts itself
 down after 15 idle minutes, so there is nothing to stop and nobody stops it under another session.
 It only ever talks to the emulator, never to a phone.
+`emu.py --device NAME COMMAND` drives a second kind of device (a TV, a tablet) the project names:
+its own emulator next to the first, booted and shut down the same way.
 
 The project's settings are in android-emulator.toml, in its main checkout's root or a folder right
 below it (an ignored .local/, say):
   avd = "Pixel35"            the AVD to boot (default: the only one there is)
   package = "org.example.app"   the app that open and log mean
   install = ["./gradlew", "installDebug"]   builds and installs it, run in the current checkout
+  [devices.tv]
+  avd = "Tv36"               the AVD that --device tv boots
 
 emu.py start            boot it (or find it running); returns once Android is up
 emu.py install          run the project's install command, then open the app
 emu.py open             bring the app to the front, starting it if needed
-emu.py shot FILE [--crop X,Y,WxH]   PNG of the screen (1080x2400) or of one rectangle, taken once
+emu.py shot FILE [--crop X,Y,WxH]   PNG of the screen or of one rectangle, taken once
                         it holds still: no sleep needed before it
 emu.py tree [TEXT]      what is on screen, one line each: class 'text' x,y flags; TEXT filters
 emu.py tap TEXT | X Y [--long]   tap the element with that text or description, or a point
@@ -33,6 +37,7 @@ SERIAL = f"emulator-{PORT}"
 STATE = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or "/tmp") / "emu"
 USED = STATE / "used"
 IDLE = 15 * 60
+DEVICE = None
 
 
 def main_checkout():
@@ -67,7 +72,20 @@ def setting(name):
     return value
 
 
+def select(name):
+    """Points every command at a device from the project's [devices] table: its own port and state."""
+    global DEVICE, PORT, SERIAL, STATE, USED
+    names = sorted(project().get("devices", {}))
+    if name not in names:
+        sys.exit(f"no [devices.{name}] in this project's android-emulator.toml ({config_file() or 'none found'})")
+    DEVICE, PORT = name, PORT + 2 + 2 * names.index(name)
+    SERIAL, STATE = f"emulator-{PORT}", STATE / name
+    USED = STATE / "used"
+
+
 def avd():
+    if DEVICE:
+        return project()["devices"][DEVICE].get("avd") or sys.exit(f"[devices.{DEVICE}] names no `avd`")
     if name := project().get("avd"):
         return name
     names = subprocess.run([str(SDK / "emulator/emulator"), "-list-avds"], capture_output=True,
@@ -93,7 +111,7 @@ def booted():
 
 def touch():
     """Marks the emulator as in use, and says so when another session was just using it."""
-    STATE.mkdir(mode=0o700, exist_ok=True)
+    STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     session = os.environ.get("CLAUDE_CODE_SESSION_ID", "")[:8]
     if USED.exists():
         other, age = USED.read_text(), time.time() - USED.stat().st_mtime
@@ -128,7 +146,8 @@ def start():
                 errors = [line for line in tail if "ERROR" in line or "FATAL" in line]
                 sys.exit("the emulator did not boot:\n" + "\n".join((errors or tail)[-12:]))
             time.sleep(2)
-        subprocess.Popen([sys.executable, "-I", __file__, "_watch"], stdin=subprocess.DEVNULL,
+        subprocess.Popen([sys.executable, "-I", __file__, *(["--device", DEVICE] if DEVICE else []), "_watch"],
+                         stdin=subprocess.DEVNULL,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
 
 
@@ -235,6 +254,9 @@ def find(text):
 
 
 def main():
+    if sys.argv[1:2] == ["--device"] and len(sys.argv) > 2:
+        select(sys.argv.pop(2))
+        del sys.argv[1]
     if sys.argv[1:2] == ["_watch"]:
         return watch()
     if sys.argv[1:2] == ["adb"]:

@@ -7,7 +7,8 @@ description: "Use when an Android app check needs a device: starting, driving, s
 
 Do Android launch, crash and UI checks on the emulator, not a phone, through `scripts/emu.py` in this
 skill's folder; `--help` lists the commands and the project's settings in `android-emulator.toml`,
-which lives in the repo's root or a folder right below it.
+which lives in the repo's root or a folder right below it. `--device NAME` before a command drives a
+second kind of device named there (a TV), on its own emulator.
 It boots the emulator headless when a command needs it, shuts it down after 15 idle minutes and only
 ever talks to the emulator. Never start, stop or `adb` it by hand.
 
