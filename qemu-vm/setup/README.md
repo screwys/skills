@@ -1,0 +1,36 @@
+# Building and repairing VMs
+
+A VM in `config.toml` needs a launcher that runs QEMU with `-qmp unix:qmp.sock,server=on,wait=off` in
+its folder and passes extra arguments on, an ssh host with key login and passwordless admin rights,
+automatic login, and its output volume at 0.
+
+## macOS
+
+- Install with [OSX-KVM](https://github.com/kholia/OSX-KVM) or
+  [dockur/macos](https://github.com/dockur/macos). Then, from Recovery's Terminal (a root shell with
+  the data volume under `/Volumes`): an `authorized_keys`, a `NOPASSWD` sudoers file and sshd enabled
+  in `private/var/db/com.apple.xpc.launchd/disabled.plist`. Automatic login is the user's to turn on
+  in Users & Groups; it asks for the password.
+- [reims-vgpu](https://github.com/steelbrain/reims-vgpu) gives the guest a Metal GPU on the host's
+  Vulkan driver (macOS 26.4+, Linux 7.2+). `scripts/install-ctl.sh` builds its QEMU (in a toolbox on
+  an immutable host). `reims-ctl create NAME --disk DISK --disk-mode in-place` adopts the disk, but
+  its OpenCore image must present the disk's old Mac, or macOS reruns Setup Assistant: rebuild it with
+  `reims-util opencore --show-picker --serial … --mlb … --uuid … --rom …` and the three
+  `--add-kext PATH,20.0.0` of `~/.local/share/reims-ctl/prebuilt/kexts-*` (Graft, ReimsGraphics,
+  RgfxGate). `reims-ctl command NAME` is then the launcher: add the ssh `hostfwd`, put `-qmp` beside
+  it, run it with `REIMS_VGPU_WINDOW=0` for headless, and drop `ich9-intel-hda`/`hda-output`, which
+  only play OpenCore's boot chime.
+- Its virtio sound device comes up at full volume every boot: a LaunchAgent running
+  `osascript -e 'set volume output volume 0 without output muted'` at login keeps it at 0.
+- Repair: with the picker shown, any key stops its countdown. Send `key left` every 0.2 s through a
+  reboot to hold it, then pick Recovery.
+
+## Windows
+
+`windows/` holds an unattended setup for an official Windows 11 ISO, which the user downloads from
+Microsoft. Put the public key into `firstboot.ps1` and the keyboard into `InputLocale`, then attach
+the files as a second CD (`xorriso -as mkisofs -J -r -o unattend.iso windows/`) beside the ISO. It
+makes a local `admin` with no password and automatic login, key-only OpenSSH with PowerShell as its
+shell, no sleep, lock screen or update restarts, volume 0, and no telemetry, ads, suggestions, Bing
+search, Copilot, Recall or promo apps. The ISO's "Press any key to boot from CD" needs a key within
+seconds, but once Setup shows, Space presses its focused Cancel, so stop sending keys before then.
