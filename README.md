@@ -1,6 +1,6 @@
 # skills
 
-My skills that I use across my projects.  `headless-gui` is particularly useful for GTK apps because gtk4-broadway kept getting broken for my needs (is also deprecated so better to use something else anyway). Android emulator skill just makes things way easier.
+My skills that I use across my projects.  `headless-gui` is particularly useful for GTK apps because gtk4-broadway kept getting broken for my needs (is also deprecated so better to use something else anyway). Android emulator and qemu skill just makes things way easier.
 
 ## homelab
 
@@ -16,7 +16,7 @@ My skills that I use across my projects.  `headless-gui` is particularly useful 
   `speech`). Settings: the repo's `headless-gui.toml` (root or a folder right below it), with an
   optional hooks module for profile data.
 - `android-emulator`: boots the Android emulator headless, installs the project's app and drives it
-  (`tree`, `tap`, `shot`, `log`). Also works for TVs. Settings: the repo's `android-emulator.toml` (root or a folder right
+  (`tree`, `tap`, `shot`, `log`). Also works for TVs/Android Auto. Settings: the repo's `android-emulator.toml` (root or a folder right
   below it).
 - `qemu-vm`: boots local QEMU VMs (macOS, Windows, anything with a QMP socket) headless and drives
   their screen (`shot`, `click`, `key`, `type`), with commands over SSH. `keymap probe`/`learn` measure
