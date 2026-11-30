@@ -188,8 +188,10 @@ def install():
 def shot(file, crop):
     """Waits for two equal frames, so nobody has to guess a sleep; gives up on a moving screen."""
     end, last = time.time() + 4, None
+    # An Automotive image has a second display (the cluster); screencap wants the main one named.
+    main_display = re.search(r"Display (\d+) \(HWC display 0\)", adb("shell", "dumpsys", "SurfaceFlinger", "--display-id"))[1]
     while True:
-        frame = adb("exec-out", "screencap", "-p", binary=True)
+        frame = adb("exec-out", "screencap", "-d", main_display, "-p", binary=True)
         if frame == last or time.time() > end:
             break
         last = frame

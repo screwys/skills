@@ -31,3 +31,12 @@ An x86_64 AVD's config needs `hw.gpu.enabled=yes` and `hw.gpu.mode=host`: with t
 defaults it exits silently during cold boot, and `-gpu swiftshader*` crashes at startup. Host GPU mode
 takes the desktop session's `DISPLAY`. It uses about 4 GB of RAM, so don't run it next to another
 heavy build.
+
+Android Automotive (an Auto media check) is a `[devices.auto]` AVD from an `android-automotive`
+image. Its driver is Android user 10 (`am get-current-user`), so an app installed only for user 0
+needs `emu.py adb shell pm install-existing --user 10 PACKAGE`. Its media app shows one source:
+`adb shell am start -a android.car.intent.action.MEDIA_TEMPLATE --es
+android.car.intent.extra.MEDIA_COMPONENT PACKAGE/SERVICE`. Phone Android Auto runs through the
+SDK's `extras/google/auto/desktop-head-unit` (host libc++ from the NDK's
+`toolchains/llvm/prebuilt/linux-x86_64/lib/x86_64-unknown-linux-gnu` on `LD_LIBRARY_PATH`) against
+a phone's Android Auto head unit server; that phone is the user's to connect.
