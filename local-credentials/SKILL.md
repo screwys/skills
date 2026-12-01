@@ -23,8 +23,11 @@ personal access limited to the task and remove its temporary files afterward.
 
 Use a known item first. List metadata with `pass-cli item list --vault-name
 Automation --output json` only when necessary. Reuse item IDs across operations so a
-title change does not break a later lookup. Use `--field` to retrieve a known field
-into its consumer instead of parsing the full item JSON or printing it. Discover
+title change does not break a later lookup. Hand a field to its consumer as a
+`pass://` reference, never through `item view` without `--field`. For unknown field
+names, print key paths and field labels only: `pass-cli item view ... --output json |
+jq -r '(paths(scalars) | map(tostring) | join(".")), (.. | .name? // empty | strings)'`.
+Discover
 commands with `pass-cli item --help`; the update verb is `update`, not `edit`. Never
 print secret values or put them in chat, tracked files, command arguments, or logs.
 Set `PROTON_PASS_AGENT_REASON` to a short reason for the actual operation. This is
