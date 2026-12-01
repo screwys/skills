@@ -25,7 +25,7 @@ emu.py swipe X1 Y1 X2 Y2 [MS]    MS defaults to 300
 emu.py type TEXT        emu.py key BACK ENTER ...   (Android key names)
 emu.py log [N]          the app's last logcat lines, or the crash buffer when it is not running
 emu.py adb ARGS...      any other adb command on the emulator: shell, push, reverse, uninstall ...
-The host's loopback is 10.0.2.2 inside the emulator. Its app data is disposable.
+The host's loopback is 10.0.2.2 inside the emulator. Its app data is disposable but kept between checks.
 """
 import argparse, fcntl, os, pathlib, re, shlex, subprocess, sys, time, tomllib
 import xml.etree.ElementTree as ElementTree

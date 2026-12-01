@@ -20,10 +20,12 @@ ever talks to the emulator. Never start, stop or `adb` it by hand.
   the look, and delete the PNGs when done.
 - Every session and project shares the one emulator: one app, one screen. When `emu.py` notes another
   session on it, another build may be installed; install yours again before trusting what you see.
-- Its app data is disposable: clear or reset it (`emu.py adb shell pm clear …`) when a check needs
-  it, without asking.
-- Missing app state is setup, not a blocker: add it (a local server through `10.0.2.2`, sample files
-  with `emu.py adb push`) and finish the check instead of reporting it.
+- Its app data is disposable but kept between checks, so state set up once (sources, sign-ins,
+  settings) is there for the next: clear it (`emu.py adb shell pm clear …`) without asking only when
+  a check needs a first run.
+- Missing app state is setup, not a blocker: add it once (a local server through `10.0.2.2`, sample
+  files with `emu.py adb push`), through the app's own API where the project gives a way in, and
+  finish the check instead of reporting it.
 - The emulator doesn't replace a phone the project names, and nothing here installs on one. Never
   screenshot, dump or drive a phone's UI.
 
