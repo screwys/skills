@@ -10,6 +10,7 @@ The VMs are in config.toml in this skill's folder:
   ready = "stat -f %Su /dev/console"        run over ssh; the desktop is up once it prints ready_output
   ready_output = "admin"
   shutdown = "sudo shutdown -h now"         run over ssh by stop
+  password = "…"                            the guest user's; or a command printing it, as an array
 
 vm.py VM start            boot it (or find it running); returns once ready_output appears
 vm.py VM stop             shut it down; powers it off after 60 s if it hangs
@@ -17,6 +18,7 @@ vm.py VM shot FILE [--crop X,Y,WxH]   PNG of the screen or one rectangle, taken 
 vm.py VM click X Y [--right] [--double]   screenshot pixels
 vm.py VM key COMBO ...    QEMU key names joined by +: ret esc tab spc meta_l+q ctrl+alt+delete
 vm.py VM type TEXT        types TEXT through the guest's keyboard layout (keys/VM.json, else US)
+vm.py VM password         types its password into what has focus, without showing it
 vm.py VM keymap probe     types every key plain, with shift, alt_r and shift+alt_r, each followed by
                           space and return, into what has focus: a terminal running `cat > FILE`,
                           say. Fetch FILE over ssh afterwards.
@@ -212,6 +214,29 @@ def learn(name, capture):
     print(f"{len(table)} characters; no key for {''.join(missing)!r}" if missing else f"{len(table)} characters")
 
 
+def type_text(vm, name, text, secret=False):
+    keys = keymap(name)
+    missing = sorted({c for c in text if c not in keys})
+    if missing:
+        sys.exit(f"no key for {'a character of the password' if secret else repr(missing)} in {name}'s layout")
+    q = QMP(vm["folder"])
+    for c in text:
+        for combo in keys[c]:
+            press(q, combo)
+
+
+def password(vm, name):
+    value = vm.get("password")
+    if value is None:
+        sys.exit(f"no password in [vms.{name}] of {CONFIG} (vm.py --help)")
+    if isinstance(value, str):
+        return value
+    run = subprocess.run(value, capture_output=True, text=True)
+    if run.returncode:
+        sys.exit(f"{value[0]} exited {run.returncode}: {run.stderr.strip()}")
+    return run.stdout.removesuffix("\n")
+
+
 def main():
     if len(sys.argv) < 3 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
@@ -230,14 +255,9 @@ def main():
         for combo in args:
             press(q, combo.split("+"))
     elif op == "type":
-        keys, text = keymap(name), " ".join(args)
-        missing = sorted({c for c in text if c not in keys})
-        if missing:
-            sys.exit(f"no key for {missing!r} in {name}'s layout")
-        q = QMP(vm["folder"])
-        for c in text:
-            for combo in keys[c]:
-                press(q, combo)
+        type_text(vm, name, " ".join(args))
+    elif op == "password":
+        type_text(vm, name, password(vm, name), secret=True)
     elif op == "keymap" and args[:1] == ["probe"]:
         q = QMP(vm["folder"])
         for key in PROBE_KEYS:

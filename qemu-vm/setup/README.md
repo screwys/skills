@@ -9,8 +9,8 @@ automatic login, and its output volume at 0.
 - Install with [OSX-KVM](https://github.com/kholia/OSX-KVM) or
   [dockur/macos](https://github.com/dockur/macos). Then, from Recovery's Terminal (a root shell with
   the data volume under `/Volumes`): an `authorized_keys`, a `NOPASSWD` sudoers file and sshd enabled
-  in `private/var/db/com.apple.xpc.launchd/disabled.plist`. Automatic login is the user's to turn on
-  in Users & Groups; it asks for the password.
+  in `private/var/db/com.apple.xpc.launchd/disabled.plist`. Then turn on automatic login in Users &
+  Groups.
 - [reims-vgpu](https://github.com/steelbrain/reims-vgpu) gives the guest a Metal GPU on the host's
   Vulkan driver (macOS 26.4+, Linux 7.2+). `scripts/install-ctl.sh` builds its QEMU (in a toolbox on
   an immutable host). `reims-ctl create NAME --disk DISK --disk-mode in-place` adopts the disk, but

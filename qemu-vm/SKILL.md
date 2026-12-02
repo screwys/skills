@@ -9,8 +9,8 @@ Drive the VMs in this skill's `config.toml` through `scripts/vm.py`; `--help` li
 the config format. `stop` a VM when you are done and run one at a time: each holds its RAM, and a
 guest the host swaps out stops answering. Building or repairing a VM: `setup/README.md`.
 
-- Run commands with `ssh <host>` from its config; nothing prompts for a password. Never type one into
-  a guest; if a prompt wants one, the user types it.
+- Run commands with `ssh <host>` from its config. When a guest prompt asks for a password, focus it
+  and run `vm.py VM password` yourself.
 - Guests start at volume 0. For a sound check raise it (macOS: `osascript -e 'set volume output
   volume 50'`; Windows: the taskbar's slider), set it back afterwards and ask the user what they heard.
 - A guest without a GPU renders in software: animations take seconds, and GTK apps stall each launch
