@@ -17,9 +17,13 @@ automatic login, and its output volume at 0.
   its OpenCore image must present the disk's old Mac, or macOS reruns Setup Assistant: rebuild it with
   `reims-util opencore --show-picker --serial … --mlb … --uuid … --rom …` and the three
   `--add-kext PATH,20.0.0` of `~/.local/share/reims-ctl/prebuilt/kexts-*` (Graft, ReimsGraphics,
-  RgfxGate). `reims-ctl command NAME` is then the launcher: add the ssh `hostfwd`, put `-qmp` beside
-  it, run it with `REIMS_VGPU_WINDOW=0` for headless, and drop `ich9-intel-hda`/`hda-output`, which
-  only play OpenCore's boot chime.
+  RgfxGate). Then `reims-ctl set NAME --ssh-port PORT` forwards SSH; on a compositor without fifo-v1
+  (niri) SDL opens the window through XWayland, whose keyboard grab the compositor ignores, so add
+  `--env SDL_VIDEO_DRIVER=wayland` for a captured window to take its shortcuts. In `config.toml` the
+  VM's `folder` is reims-ctl's VM directory, which holds `qmp.sock`, and `launch` is
+  `["reims-ctl", "start", "NAME", "--headless"]`: each start puts the installed build's kexts into
+  the OpenCore image, presenting the same Mac, so an update (`scripts/update-reims.py`) needs nothing
+  more.
 - Its virtio sound device comes up at full volume every boot: a LaunchAgent running
   `osascript -e 'set volume output volume 0 without output muted'` at login keeps it at 0.
 - Repair: with the picker shown, any key stops its countdown. Send `key left` every 0.2 s through a
