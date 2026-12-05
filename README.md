@@ -20,7 +20,7 @@ My skills that I use across my projects.  `headless-gui` is particularly useful 
   below it).
 - `qemu-vm`: boots local QEMU VMs (macOS, Windows, anything with a QMP socket) headless and drives
   their screen (`shot`, `click`, `key`, `type`, `password`), with commands over SSH. `keymap probe`/`learn` measure
-  a guest's keyboard layout so `type` works on any layout. Settings: `config.toml` in the skill's
+  a guest's keyboard layout so `type` works on any layout. Can also sync project folders to VMs. Settings: `config.toml` in the skill's
   folder. Includes an unattended Windows 11 setup (key-only SSH, autologin, telemetry and ads off) and vGPU setup for MacOS;
   `update-reims.py` pulls, builds and installs reims-vgpu again, in a toolbox where `config.toml` names one.
 
