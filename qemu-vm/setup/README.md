@@ -1,7 +1,8 @@
 # Building and repairing VMs
 
 A VM in `config.toml` needs a launcher that runs QEMU with `-qmp unix:qmp.sock,server=on,wait=off` in
-its folder and passes extra arguments on, an ssh host with key login and passwordless admin rights,
+its folder and passes extra arguments on, a disk with `discard=unmap` (so space the guest frees
+leaves the image; macOS also needs `sudo trimforce enable`), an ssh host with key login and passwordless admin rights,
 automatic login, and its output volume at 0.
 
 ## macOS

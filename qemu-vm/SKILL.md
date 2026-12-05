@@ -1,6 +1,6 @@
 ---
 name: qemu-vm
-description: "Use when a check needs another OS on this machine: starting, driving, screenshotting or stopping a local QEMU VM (macOS, Windows or another guest) listed in this skill's config.toml, running commands in it, or installing and checking an app there. Not for physical machines or CI runners."
+description: "Use when a check needs another OS on this machine: starting, driving, screenshotting or stopping a local QEMU VM (macOS, Windows or another guest) listed in this skill's config.toml, running commands in it, building Rufin in it, or installing and checking an app there. Not for physical machines or CI runners."
 ---
 
 # QEMU VM
@@ -12,6 +12,8 @@ reims-vgpu: `scripts/update-reims.py`.
 
 - Run commands with `ssh <host>` from its config. When a guest prompt asks for a password, focus it
   and run `vm.py VM password` yourself.
+- Copy a git checkout in with `vm.py VM sync DIR`, not scp, and run its commands with `vm.py VM run`.
+  Rufin's toolchain and builds go through its checkout's `.local/scripts/vm-build.py`.
 - Guests start at volume 0. For a sound check raise it (macOS: `osascript -e 'set volume output
   volume 50'`; Windows: the taskbar's slider), set it back afterwards and ask the user what they heard.
 - A guest without a GPU renders in software: animations take seconds, and GTK apps stall each launch

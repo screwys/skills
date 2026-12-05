@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs local QEMU VMs headless and drives their screen, keyboard and mouse over QMP.
-Commands inside a VM go over SSH; this script is for its screen and power.
+Commands inside a VM go over SSH; this script is for its screen, power and files.
 
 The VMs are in config.toml in this skill's folder:
   [vms.macos]
@@ -11,6 +11,8 @@ The VMs are in config.toml in this skill's folder:
   ready_output = "admin"
   shutdown = "sudo shutdown -h now"         run over ssh by stop
   password = "…"                            the guest user's; or a command printing it, as an array
+  shell = "zsh -l -s"                       a login shell running the script on its stdin, for run
+  rsync = "/usr/local/bin/rsync"            the guest's rsync, for sync
 
 vm.py VM start            boot it (or find it running); returns once ready_output appears
 vm.py VM stop             shut it down; powers it off after 60 s if it hangs
@@ -23,6 +25,10 @@ vm.py VM keymap probe     types every key plain, with shift, alt_r and shift+alt
                           space and return, into what has focus: a terminal running `cat > FILE`,
                           say. Fetch FILE over ssh afterwards.
 vm.py VM keymap learn FILE   turns that capture into keys/VM.json, which `type` then uses
+vm.py VM sync DIR [PATH...]   mirrors git checkout DIR to ~/NAME (DIR's name): the files git lists,
+                          plus the ignored PATHs given, with their file times, so builds stay
+                          incremental; what git ignores in DIR, such as build output, stays there
+vm.py VM run SCRIPT...    runs SCRIPT in the guest's shell; exits with its status
 """
 import hashlib, json, os, pathlib, socket, struct, subprocess, sys, time, tomllib
 
@@ -237,6 +243,33 @@ def password(vm, name):
     return run.stdout.removesuffix("\n")
 
 
+def sync(vm, folder, extra):
+    root = pathlib.Path(folder).resolve()
+    git = lambda *args: subprocess.run(["git", "-C", root, *args, "-z"], capture_output=True, text=True,
+                                       check=True).stdout.split("\0")
+    files = [name for name in git("ls-files", "--cached", "--others", "--exclude-standard")
+             if name and (root / name).is_file()]
+    for path in extra:
+        top = root / path
+        walk = [(top.parent, [], [top.name])] if top.is_file() else os.walk(top)
+        files += [str((pathlib.Path(d) / f).relative_to(root)) for d, _, names in walk for f in names]
+    folders = {str(parent) for name in files for parent in pathlib.Path(name).parents} - {"."}
+    escape = lambda name: "".join("\\" + c if c in "*?[\\" else c for c in name)
+    # Protect rules keep what git ignores from deletion in the guest; the rest mirrors the list.
+    rules = [f"P /{escape(name)}" for name in git("ls-files", "--others", "--ignored", "--exclude-standard",
+                                                   "--directory") if name]
+    rules += [f"+ /{escape(name)}/" for name in sorted(folders)] + [f"+ /{escape(name)}" for name in sorted(files)]
+    rules.append("- *")
+    run = subprocess.run(["rsync", "-rlpt", "--delete-excluded", "--filter=. -", "-e", "ssh",
+                          f"--rsync-path={vm['rsync']}", f"{root}/", f"{vm['ssh']}:{root.name}/"],
+                         input="\n".join(rules) + "\n", text=True)
+    sys.exit(run.returncode)
+
+
+def run_script(vm, script):
+    sys.exit(subprocess.run(["ssh", vm["ssh"], vm["shell"]], input=script + "\n", text=True).returncode)
+
+
 def main():
     if len(sys.argv) < 3 or sys.argv[1] in ("-h", "--help"):
         sys.exit(__doc__)
@@ -266,6 +299,10 @@ def main():
                     press(q, combo)
     elif op == "keymap" and args[:1] == ["learn"] and len(args) == 2:
         learn(name, args[1])
+    elif op == "sync" and args:
+        sync(vm, args[0], args[1:])
+    elif op == "run" and args:
+        run_script(vm, " ".join(args))
     else:
         sys.exit(__doc__)
 
