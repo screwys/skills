@@ -1,6 +1,6 @@
 ---
 name: local-credentials
-description: Retrieve, create, or update credentials in the user's Automation vault through Proton Pass CLI, or troubleshoot its login helper and the configured SSH agent. Do not use for application code that reads, stores, or validates API keys.
+description: "Get, create or update secrets in the Automation vault via Proton Pass CLI; fix its login helper or SSH agent. Not app code handling API keys."
 ---
 
 # Local credentials

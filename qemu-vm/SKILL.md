@@ -1,6 +1,6 @@
 ---
 name: qemu-vm
-description: "Use when a check needs another OS on this machine: starting, driving, screenshotting or stopping a local QEMU VM (macOS, Windows or another guest) listed in this skill's config.toml, running commands in it, building Rufin in it, or installing and checking an app there. Not for physical machines or CI runners."
+description: "Check things on another OS in a local QEMU VM from this skill's config.toml (macOS, Windows, others): start, drive, screenshot, run commands, build Rufin, install apps. Not physical machines or CI."
 ---
 
 # QEMU VM

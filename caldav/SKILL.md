@@ -1,6 +1,6 @@
 ---
 name: caldav
-description: Manage the user's CalDAV calendar events and todos with plann, including batches and scoped edits. Use vps for administering the calendar server.
+description: "The user's CalDAV events and todos via plann, including batch and scoped edits. Server admin is vps."
 ---
 
 # CalDAV

@@ -1,6 +1,6 @@
 ---
 name: rescue
-description: Use Rescue only when the user explicitly asks to use Rescue or work on a paired machine or VM, such as "check this on my Windows VM". CI failures and platform-specific tests alone do not trigger this skill.
+description: "Only when the user explicitly asks for Rescue or work on a paired machine or VM, e.g. \"check this on my Windows VM\"."
 ---
 
 # Rescue

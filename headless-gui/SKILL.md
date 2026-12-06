@@ -1,6 +1,6 @@
 ---
 name: headless-gui
-description: "Use when a Linux desktop app's look or interaction needs checking: building it, running it in a private headless compositor, screenshotting it, listing and pressing its widgets, typing into it, or reading what a screen reader says. Not for web pages, which belong in a browser."
+description: "Check a Linux desktop app's look or interaction in a private headless compositor: build, run, screenshot, press widgets, type, read screen-reader output. Not web pages."
 ---
 
 # Headless GUI

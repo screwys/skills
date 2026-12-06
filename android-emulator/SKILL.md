@@ -1,6 +1,6 @@
 ---
 name: android-emulator
-description: "Use when an Android app check needs a device: starting, driving, screenshotting or stopping the local Android emulator, and building or installing the app on it. Physical phone installs only follow from the project's own instructions."
+description: "Local Android emulator for app checks: start, drive, screenshot, stop, build and install. Physical phone installs only per project instructions."
 ---
 
 # Android Emulator
