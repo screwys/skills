@@ -134,8 +134,10 @@ def start():
         display = dict(line.split("=", 1) for line in desktop.splitlines() if "=" in line).get("DISPLAY")
         if not display:
             sys.exit("the desktop session has no DISPLAY for the emulator's GPU")
+        # Host GPU mode saves snapshots it cannot load back (goldfish_address_space), and the cold boot
+        # that follows a failed load dies, so every boot is cold and nothing is saved.
         process = subprocess.Popen([str(SDK / "emulator/emulator"), "-avd", avd(), "-port", str(PORT),
-                                    "-no-window", "-no-audio"], env=os.environ | {"DISPLAY": display},
+                                    "-no-window", "-no-audio", "-no-snapshot"], env=os.environ | {"DISPLAY": display},
                                    stdin=subprocess.DEVNULL, stdout=open(STATE / "emulator.log", "w"),
                                    stderr=subprocess.STDOUT, start_new_session=True)
         end = time.time() + 240
