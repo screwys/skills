@@ -1,6 +1,6 @@
 ---
 name: android-emulator
-description: "Local Android emulator for app checks: start, drive, screenshot, stop, build and install. Physical phone installs only per project instructions."
+description: "Local Android emulator for app checks: start, drive, screenshot, stop, build and install; Android Auto and Android Automotive media checks; reproducing a reported Android or Auto failure before reading upstream docs. Physical phone installs only per project instructions."
 ---
 
 # Android Emulator
@@ -38,7 +38,12 @@ Android Automotive (an Auto media check) is a `[devices.auto]` AVD from an `andr
 image. Its driver is Android user 10 (`am get-current-user`), so an app installed only for user 0
 needs `emu.py adb shell pm install-existing --user 10 PACKAGE`. Its media app shows one source:
 `adb shell am start -a android.car.intent.action.MEDIA_TEMPLATE --es
-android.car.intent.extra.MEDIA_COMPONENT PACKAGE/SERVICE`. Phone Android Auto runs through the
-SDK's `extras/google/auto/desktop-head-unit` (host libc++ from the NDK's
-`toolchains/llvm/prebuilt/linux-x86_64/lib/x86_64-unknown-linux-gnu` on `LD_LIBRARY_PATH`) against
-a phone's Android Auto head unit server; that phone is the user's to connect.
+android.car.intent.extra.MEDIA_COMPONENT PACKAGE/SERVICE`.
+
+Phone Android Auto is the phone AVD plus `emu.py headunit`, which runs the SDK's desktop head unit
+with no window (never on the desktop's display) and takes its console lines, `screenshot` and `tap`
+included. Android Auto there needs the `SYSTEM_AUTOMOTIVE_PROJECTION` role, which only a system app
+named by `config_systemAutomotiveProjection` gets, and Play services for its TLS: an AOSP image
+needs `emulator_args = ["-writable-system"]`, Android Auto in `/system/priv-app` with a
+privapp-permissions file and a config overlay.
+A Google Play image has all of it.
