@@ -202,6 +202,13 @@ def headunit():
     # SDL's dummy driver draws into memory: no window on the desktop, and screenshot still works.
     env = {key: value for key, value in os.environ.items() if key not in ("DISPLAY", "WAYLAND_DISPLAY")}
     env |= {"SDL_VIDEODRIVER": "dummy", "SDL_RENDER_DRIVER": "software", "LD_LIBRARY_PATH": str(libcxx[-1])}
+    # Its sound and microphone use ALSA's default device, which is the desktop's PipeWire. ALSA reads
+    # $XDG_CONFIG_HOME/alsa/asoundrc after the system's configuration, so its null device wins there:
+    # it plays nothing and records silence. The head unit itself reads only XDG_DATA_HOME.
+    silent = STATE / "headunit-config"
+    (silent / "alsa").mkdir(parents=True, exist_ok=True)
+    (silent / "alsa/asoundrc").write_text("pcm.!default { type null }\n")
+    env["XDG_CONFIG_HOME"] = str(silent)
     # Opened read-write, so the head unit never reads an end of input, which it takes as quit.
     process = subprocess.Popen([str(home / "desktop-head-unit")], cwd=home, env=env,
                                stdin=os.open(console, os.O_RDWR), stdout=open(log, "w"),
