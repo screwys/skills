@@ -1,9 +1,10 @@
 # Building and repairing VMs
 
-A VM in `config.toml` needs a launcher that runs QEMU with `-qmp unix:qmp.sock,server=on,wait=off` in
-its folder and passes extra arguments on, a disk with `discard=unmap` (so space the guest frees
-leaves the image; macOS also needs `sudo trimforce enable`), an ssh host with key login and passwordless admin rights,
-automatic login, and its output volume at 0.
+A VM in `config.toml` is a QEMU launcher that runs QEMU with `-qmp unix:qmp.sock,server=on,wait=off`
+in its folder and passes extra arguments on, or a Guesthouse machine. It needs a disk with
+`discard=unmap` (so space the guest frees leaves the image; macOS also needs `sudo trimforce
+enable`), an ssh host with key login and passwordless admin rights, automatic login, and its output
+volume at 0.
 
 ## macOS
 
@@ -32,10 +33,18 @@ automatic login, and its output volume at 0.
 
 ## Windows
 
-`windows/` holds an unattended setup for an official Windows 11 ISO, which the user downloads from
-Microsoft. Put the public key into `firstboot.ps1` and the keyboard into `InputLocale`, then attach
-the files as a second CD (`xorriso -as mkisofs -J -r -o unattend.iso windows/`) beside the ISO. It
-makes a local `admin` with no password and automatic login, key-only OpenSSH with PowerShell as its
-shell, no sleep, lock screen or update restarts, volume 0, and no telemetry, ads, suggestions, Bing
-search, Copilot, Recall or promo apps. The ISO's "Press any key to boot from CD" needs a key within
-seconds, but once Setup shows, Space presses its focused Cancel, so stop sending keys before then.
+[Guesthouse](https://guesthouse.ruxn.com) builds and runs it, with the host's AMD card shared over
+Hyper-V GPU-PV. It is installed in the `guesthouse` distrobox (fedora-toolbox, from its signed RPM
+repository) and run as `distrobox enter guesthouse -- guesthouse-vm …`.
+
+- `guesthouse-vm new windows --iso WIN11.iso --kind windows --amd-card 0000:03:00.0 --amd-driver
+  AMD-INSTALLER.exe --ssh on`, `forward windows add tcp 2223 22`, then `install windows`: it makes a
+  local `admin` with a generated password (`windows-password` in its machine folder), autologon,
+  OpenSSH and the AMD driver.
+- Log in once with that password, put the public key into `windows/firstboot.ps1` and run it:
+  `ssh windows-vm 'powershell -NoProfile -ExecutionPolicy Bypass -Command -' < firstboot.ps1`. It adds
+  the key, PowerShell as ssh's shell, permanent autologon, no sleep, lock screen or update restarts,
+  volume 0, and no telemetry, ads, suggestions, Bing search, Copilot, Recall or promo apps; restart
+  once for the search and Start settings.
+- `set windows allow-mcp on` lets `vm.py` take its screen and send input through Guesthouse's
+  `ruxn-mcp`: QEMU's own display is not the GPU's, and Guesthouse keeps QMP to itself.

@@ -13,12 +13,11 @@ reims-vgpu: `scripts/update-reims.py`.
 - Run commands with `ssh <host>` from its config. When a guest prompt asks for a password, focus it
   and run `vm.py VM password` yourself.
 - Copy a git checkout in with `vm.py VM sync DIR`, not scp, and run its commands with `vm.py VM run`.
-  Rufin's toolchain and builds go through its checkout's `.local/scripts/vm-build.py`.
+  Rufin's toolchain and builds go through its checkout's `.local/scripts/vm-build.py`; its `controller`
+  attaches the guest's Rufin to `scripts/check.py --run VM api`, so set up and read state through the
+  API and click only for what the OS shell itself does.
 - Guests start at volume 0. For a sound check raise it (macOS: `osascript -e 'set volume output
   volume 50'`; Windows: the taskbar's slider), set it back afterwards and ask the user what they heard.
-- A guest without a GPU renders in software: animations take seconds, and GTK apps stall each launch
-  compiling shaders on the CPU. Start them with `GSK_RENDERER=cairo` unless the check is about GPU
-  rendering.
 
 ## macOS guests
 
@@ -30,3 +29,12 @@ reims-vgpu: `scripts/update-reims.py`.
 - macOS ignores the wheel of QEMU's USB tablet; click the scroll bar track.
 - A hung WindowServer ends in a kernel panic ("NMIPI … cross-call timeout") and a reboot: a VM limit,
   not the app's fault.
+
+## Windows guests
+
+- A Guesthouse machine on the host's AMD card (GPU-PV), started and stopped through `vm.py`; its
+  screen and input go through Guesthouse's helper, not QMP.
+- `type` sends ASCII on the guest's US layout; `key` has no names for punctuation, Print or keypad
+  Enter, so type those characters instead.
+- ssh sessions run in session 0, off the desktop: start a GUI app in admin's session with a
+  scheduled task (`schtasks /Create … /IT`, then `/Run`), never with `/RL HIGHEST`.

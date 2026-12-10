@@ -1,28 +1,13 @@
-# First logon of the Windows test VM: SSH with one key, no sleep or lock, permanent autologon, volume 0, no telemetry or ads.
+# Run once over ssh after `guesthouse-vm install`: our ssh key, no sleep or lock, permanent autologon, volume 0, no telemetry or ads.
 $ErrorActionPreference = 'Continue'
 
-# OpenSSH server, key login only, PowerShell as the shell
-Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
-Set-Service sshd -StartupType Automatic
-Start-Service sshd
-Set-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value '{{SSH_PUBLIC_KEY}}' -Encoding ascii
-icacls.exe C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant 'Administrators:F' /grant 'SYSTEM:F'
-$config = 'C:\ProgramData\ssh\sshd_config'
-(Get-Content $config) -replace '^#?PasswordAuthentication .*', 'PasswordAuthentication no' | Set-Content $config -Encoding ascii
+# Key login beside Guesthouse's own, PowerShell as the shell
+$keys = 'C:\ProgramData\ssh\administrators_authorized_keys'
+if (-not (Select-String -Path $keys -SimpleMatch '{{SSH_PUBLIC_KEY}}' -Quiet)) { Add-Content -Path $keys -Value '{{SSH_PUBLIC_KEY}}' -Encoding ascii }
 New-ItemProperty -Path HKLM:\SOFTWARE\OpenSSH -Name DefaultShell -PropertyType String -Force -Value "$env:WINDIR\System32\WindowsPowerShell\v1.0\powershell.exe"
-# QEMU's user network is unidentified, so Windows treats it as Public; the capability's rule is Private only.
-if (Get-NetFirewallRule -Name OpenSSH-Server-In-TCP -ErrorAction SilentlyContinue) {
-    Set-NetFirewallRule -Name OpenSSH-Server-In-TCP -Profile Any
-} else {
-    New-NetFirewallRule -Name OpenSSH-Server-In-TCP -DisplayName 'OpenSSH Server' -Direction Inbound -Protocol TCP -LocalPort 22 -Action Allow -Profile Any
-}
-Restart-Service sshd
 
-# Permanent autologon for admin (blank password), no lock screen, no sleep
+# Guesthouse's autologon (its password is an LSA secret) made permanent, no lock screen, no sleep
 $winlogon = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
-Set-ItemProperty $winlogon AutoAdminLogon '1'
-Set-ItemProperty $winlogon DefaultUserName 'admin'
-Set-ItemProperty $winlogon DefaultPassword ''
 Remove-ItemProperty $winlogon AutoLogonCount -ErrorAction SilentlyContinue
 if (-not (Test-Path HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization)) { New-Item -Path HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization -Force | Out-Null }
 Set-ItemProperty HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization NoLockScreen 1 -Type DWord
