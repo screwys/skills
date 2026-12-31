@@ -34,6 +34,12 @@ more.
 - In `config.toml` the VM's `folder` is reims-ctl's VM directory, which holds `qmp.sock`, and `launch`
   is `["reims-ctl", "start", "mac", "--headless"]`. `vm.py macos sync` needs Homebrew's rsync; macOS's
   own refuses its filters.
+- Homebrew's installer refuses Intel Macs since September 2026. The last revision that accepts them is
+  commit `e078684^` of https://github.com/Homebrew/install: run its `install.sh` with
+  `NONINTERACTIVE=1 HOMEBREW_NO_ANALYTICS=1`, once Apple's Command Line Tools are in (`touch
+  /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress` makes `softwareupdate -l` list
+  them), then `brew analytics off`. For prebuilt packages keep Homebrew and homebrew-core on an August
+  2026 commit, the last with Intel bottles, and never `brew update`.
 - After a `keymap learn`, check `\` in `keys/macos.json`: Terminal turns a typed `¥` into `\`, so the
   capture can take the key for `¥` for it.
 - Repair: with the VM shut down, `reims-ctl update-opencore mac --boot-selection` has each start show
@@ -58,5 +64,11 @@ repository) and run as `distrobox enter guesthouse -- guesthouse-vm …`.
   volume 0, and no telemetry, error reports, ads, suggestions, Bing search, Copilot, Recall or promo
   apps. Then stop it, `set windows network nat` and start it, which also applies the search and Start
   settings.
+- `vm.py`'s `run` and `sync` use MSYS2 in `C:\msys64`: take the newest dated `msys2-base-*.sfx.exe` of
+  [msys2-installer](https://github.com/msys2/msys2-installer/releases), check its `.sig` against the
+  key on [msys2.org](https://www.msys2.org/docs/installer/), copy it into the user's profile and run it
+  with `-y -oC:\`. Its first-start steps don't run over ssh, so do
+  `for step in /etc/post-install/*.post; do . "$step"; done` once, then `pacman -Syuu --noconfirm`
+  twice (a core update ends the shell) and `pacman -S rsync`.
 - `set windows allow-mcp on` lets `vm.py` take its screen and send input through Guesthouse's
   `ruxn-mcp`: QEMU's own display is not the GPU's, and Guesthouse keeps QMP to itself.
