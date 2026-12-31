@@ -65,7 +65,6 @@ Set-Policy "$policies\DataCollection" DisableOneSettingsDownloads 1
 Set-Policy "$policies\CloudContent" DisableWindowsConsumerFeatures 1
 Set-Policy "$policies\CloudContent" DisableConsumerAccountStateContent 1
 Set-Policy "$policies\CloudContent" DisableTailoredExperiencesWithDiagnosticData 1
-Set-Policy "$policies\CloudContent" DisableWindowsSpotlightFeatures 1
 Set-Policy "$policies\AdvertisingInfo" DisabledByGroupPolicy 1
 Set-Policy "$policies\System" PublishUserActivities 0
 Set-Policy "$policies\System" UploadUserActivities 0
@@ -75,8 +74,29 @@ Set-Policy "$policies\Windows Search" ConnectedSearchUseWeb 0
 Set-Policy "$policies\WindowsCopilot" TurnOffWindowsCopilot 1
 Set-Policy "$policies\WindowsAI" DisableAIDataAnalysis 1
 Set-Policy "$policies\WindowsAI" AllowRecallEnablement 0
+Set-Policy "$policies\Windows Error Reporting" Disabled 1
+Set-Policy "$policies\TextInput" AllowLinguisticDataCollection 0
+Set-Policy "$policies\DeliveryOptimization" DODownloadMode 0
+Set-Policy "$policies\AppCompat" AITEnable 0
+Set-Policy "$policies\AppCompat" DisableInventory 1
+Set-Policy 'HKLM:\SOFTWARE\Policies\Microsoft\SQMClient\Windows' CEIPEnable 0
+$edge = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+Set-Policy $edge HideFirstRunExperience 1
+foreach ($name in 'DiagnosticData', 'PersonalizationReportingEnabled', 'UserFeedbackAllowed',
+        'SpotlightExperiencesAndRecommendationsEnabled', 'ShowRecommendationsEnabled',
+        'EdgeShoppingAssistantEnabled', 'HubsSidebarEnabled', 'NewTabPageContentEnabled',
+        'AlternateErrorPagesEnabled', 'SearchSuggestEnabled', 'Microsoft365CopilotChatIconEnabled',
+        'CopilotPageContext', 'StartupBoostEnabled', 'BackgroundModeEnabled') {
+    Set-Policy $edge $name 0
+}
 Set-Policy 'HKLM:\SOFTWARE\Policies\Microsoft\Dsh' AllowNewsAndInterests 0
 Set-Policy 'HKLM:\SOFTWARE\Policies\Microsoft\InputPersonalization' AllowInputPersonalization 0
+# Spotlight and tailored experiences are read per user, not per machine
+$cloud = 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent'
+foreach ($name in 'DisableWindowsSpotlightFeatures', 'DisableSpotlightCollectionOnDesktop',
+        'DisableTailoredExperiencesWithDiagnosticData', 'DisableThirdPartySuggestions') {
+    Set-Policy $cloud $name 1
+}
 Set-Policy 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' DisableSearchBoxSuggestions 1
 Set-Policy 'HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot' TurnOffWindowsCopilot 1
 Set-Policy 'HKCU:\Software\Microsoft\Siuf\Rules' NumberOfSIUFInPeriod 0
@@ -93,14 +113,29 @@ foreach ($name in 'ContentDeliveryAllowed', 'FeatureManagementEnabled', 'OemPreI
 }
 Set-Policy 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' Start_IrisRecommendations 0
 Set-Policy 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' ShowSyncProviderNotifications 0
+Set-Policy 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' Start_TrackProgs 0
+Set-Policy 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' HasAccepted 0
+Set-Policy 'HKCU:\Control Panel\International\User Profile' HttpAcceptLanguageOptOut 1
 # PowerShell 7 and the .NET SDK send their own telemetry unless these are set
 [Environment]::SetEnvironmentVariable('POWERSHELL_TELEMETRY_OPTOUT', '1', 'Machine')
 [Environment]::SetEnvironmentVariable('DOTNET_CLI_TELEMETRY_OPTOUT', '1', 'Machine')
-foreach ($service in 'DiagTrack', 'dmwappushservice') {
+foreach ($service in 'DiagTrack', 'dmwappushservice', 'WerSvc') {
     Stop-Service $service -Force -ErrorAction SilentlyContinue
     Set-Service $service -StartupType Disabled -ErrorAction SilentlyContinue
 }
 foreach ($task in '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser',
+        '\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser Exp',
+        '\Microsoft\Windows\Application Experience\MareBackup',
+        '\Microsoft\Windows\Autochk\Proxy',
+        '\Microsoft\Windows\Device Information\Device',
+        '\Microsoft\Windows\Device Information\Device User',
+        '\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector',
+        '\Microsoft\Windows\Flighting\FeatureConfig\BootstrapUsageDataReporting',
+        '\Microsoft\Windows\Flighting\FeatureConfig\GovernedFeatureUsageProcessing',
+        '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataFlushing',
+        '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataReceiver',
+        '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataReporting',
+        '\Microsoft\Windows\Windows Error Reporting\QueueReporting',
         '\Microsoft\Windows\Application Experience\ProgramDataUpdater',
         '\Microsoft\Windows\Customer Experience Improvement Program\Consolidator',
         '\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip',
@@ -109,6 +144,7 @@ foreach ($task in '\Microsoft\Windows\Application Experience\Microsoft Compatibi
     $folder, $leaf = $task.Substring(0, $task.LastIndexOf('\') + 1), $task.Substring($task.LastIndexOf('\') + 1)
     Disable-ScheduledTask -TaskPath $folder -TaskName $leaf -ErrorAction SilentlyContinue | Out-Null
 }
+Get-ScheduledTask -TaskName 'OneDrive Reporting Task*' -ErrorAction SilentlyContinue | Disable-ScheduledTask | Out-Null
 $promo = 'Microsoft.OutlookForWindows', 'Microsoft.GamingApp', 'Microsoft.XboxGamingOverlay',
     'Microsoft.XboxIdentityProvider', 'Microsoft.XboxSpeechToTextOverlay', 'Microsoft.Xbox.TCUI',
     'Microsoft.MicrosoftSolitaireCollection', 'Microsoft.BingNews', 'Microsoft.BingWeather',

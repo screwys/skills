@@ -7,8 +7,8 @@ description: "Check things on another OS in a local QEMU VM from this skill's co
 
 Drive the VMs in this skill's `config.toml` through `scripts/vm.py`; `--help` lists the commands and
 the config format. `stop` a VM when you are done and run one at a time: each holds its RAM, and a
-guest the host swaps out stops answering. Building or repairing a VM: `setup/README.md`; updating
-reims-vgpu: `scripts/update-reims.py`.
+guest the host swaps out stops answering. Building, repairing or updating
+a VM: `setup/README.md`.
 
 - Run commands with `ssh <host>` from its config. When a guest prompt asks for a password, focus it
   and run `vm.py VM password` yourself.

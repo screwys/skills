@@ -2,34 +2,43 @@
 
 A VM in `config.toml` is a QEMU launcher that runs QEMU with `-qmp unix:qmp.sock,server=on,wait=off`
 in its folder and passes extra arguments on, or a Guesthouse machine. It needs a disk with
-`discard=unmap` (so space the guest frees leaves the image; macOS also needs `sudo trimforce
-enable`), an ssh host with key login and passwordless admin rights, automatic login, and its output
-volume at 0.
+`discard=unmap` (so space the guest frees leaves the image), an ssh host with key login and
+passwordless admin rights, automatic login, and its output volume at 0.
 
 ## macOS
 
-- Install with [OSX-KVM](https://github.com/kholia/OSX-KVM) or
-  [dockur/macos](https://github.com/dockur/macos). Then, from Recovery's Terminal (a root shell with
-  the data volume under `/Volumes`): an `authorized_keys`, a `NOPASSWD` sudoers file and sshd enabled
-  in `private/var/db/com.apple.xpc.launchd/disabled.plist`. Then turn on automatic login in Users &
-  Groups.
-- [reims-vgpu](https://github.com/steelbrain/reims-vgpu) gives the guest a Metal GPU on the host's
-  Vulkan driver (macOS 26.4+, Linux 7.2+). `scripts/install-ctl.sh` builds its QEMU (in a toolbox on
-  an immutable host). `reims-ctl create NAME --disk DISK --disk-mode in-place` adopts the disk, but
-  its OpenCore image must present the disk's old Mac, or macOS reruns Setup Assistant: rebuild it with
-  `reims-util opencore --show-picker --serial … --mlb … --uuid … --rom …` and the three
-  `--add-kext PATH,20.0.0` of `~/.local/share/reims-ctl/prebuilt/kexts-*` (Graft, ReimsGraphics,
-  RgfxGate). Then `reims-ctl set NAME --ssh-port PORT` forwards SSH; on a compositor without fifo-v1
-  (niri) SDL opens the window through XWayland, whose keyboard grab the compositor ignores, so add
-  `--env SDL_VIDEO_DRIVER=wayland` for a captured window to take its shortcuts. In `config.toml` the
-  VM's `folder` is reims-ctl's VM directory, which holds `qmp.sock`, and `launch` is
-  `["reims-ctl", "start", "NAME", "--headless"]`: each start puts the installed build's kexts into
-  the OpenCore image, presenting the same Mac, so an update (`scripts/update-reims.py`) needs nothing
-  more.
-- Its virtio sound device comes up at full volume every boot: a LaunchAgent running
-  `osascript -e 'set volume output volume 0 without output muted'` at login keeps it at 0.
-- Repair: with the picker shown, any key stops its countdown. Send `key left` every 0.2 s through a
-  reboot to hold it, then pick Recovery.
+[reims-vgpu](https://github.com/steelbrain/reims-vgpu) builds and runs it, with a Metal GPU on the
+host's Vulkan driver (macOS 26.4+, Linux 7.2+). Its prebuilt release is in `~/reims-ctl`, where its
+`scripts/get.sh` puts it; `reims-ctl doctor` checks the host and `reims-ctl update` updates it. Each
+start puts the installed release's drivers into the VM's OpenCore image, so an update needs nothing
+more.
+
+- `reims-ctl create mac --macos 26 --offline --network false --prev-lang en-US:0 --disk-size 256G
+  --cpus 8 --memory 8G --resolution 1920x1080 --ssh-port 2222`: the host downloads the newest macOS 26,
+  much faster than the online installer does in the guest, and without a network nothing is sent
+  before telemetry is off. Then `reims-ctl set mac --env SDL_VIDEO_DRIVER=wayland --audio-output off`:
+  on a compositor without fifo-v1 (niri) SDL opens the window through XWayland, whose keyboard grab
+  the compositor ignores, and the boot chime stays quiet during setup.
+- `reims-ctl start mac --headless`. In Recovery's Utilities > Terminal (shift+cmd+T) run `sh
+  /Volumes/Installer/install-macos.sh`, about 15 minutes. In Setup Assistant pick the region and
+  keyboard layout `keys/macos.json` was measured on, untick
+  analytics and Siri, decline everything else, FileVault too (it rules out automatic login), and make
+  the account `admin`, its password typed by `vm.py macos password`.
+- `reims-ctl send mac setup/macos/firstboot.sh ~/.ssh/macos_vm.pub`, then `sh
+  /Volumes/Files/firstboot.sh` in the guest's Terminal; `vm.py macos password` answers its two
+  password prompts. It sets up key login, passwordless `sudo`, automatic login, no sleep, volume 0 at
+  login and no boot chime, and turns telemetry off. Safari's settings are closed to it: untick Search >
+  search engine suggestions and Safari Suggestions, and Advanced > measurement of ad effectiveness.
+- Shut it down, then `reims-ctl eject mac` and `reims-ctl set mac --network true --audio-output
+  default`. Drop the old VM's host key: `ssh-keygen -R '[127.0.0.1]:2222'`.
+- In `config.toml` the VM's `folder` is reims-ctl's VM directory, which holds `qmp.sock`, and `launch`
+  is `["reims-ctl", "start", "mac", "--headless"]`. `vm.py macos sync` needs Homebrew's rsync; macOS's
+  own refuses its filters.
+- After a `keymap learn`, check `\` in `keys/macos.json`: Terminal turns a typed `¥` into `\`, so the
+  capture can take the key for `¥` for it.
+- Repair: with the VM shut down, `reims-ctl update-opencore mac --boot-selection` has each start show
+  the disks for a few seconds (any key stops the countdown; `key left` sent every 0.2 s catches it);
+  pick Recovery.
 
 ## Windows
 
@@ -37,14 +46,17 @@ volume at 0.
 Hyper-V GPU-PV. It is installed in the `guesthouse` distrobox (fedora-toolbox, from its signed RPM
 repository) and run as `distrobox enter guesthouse -- guesthouse-vm …`.
 
-- `guesthouse-vm new windows --iso WIN11.iso --kind windows --amd-card 0000:03:00.0 --amd-driver
-  AMD-INSTALLER.exe --ssh on`, `forward windows add tcp 2223 22`, then `install windows`: it makes a
-  local `admin` with a generated password (`windows-password` in its machine folder), autologon,
-  OpenSSH and the AMD driver.
-- Log in once with that password, put the public key into `windows/firstboot.ps1` and run it:
+- `guesthouse-vm new windows --iso WIN11.iso --kind windows --user admin --amd-card CARD
+  --amd-driver AMD-INSTALLER.exe --ssh on` (CARD is its address in `lspci -D`), `forward windows add
+  tcp 2223 22`, `set windows network none`, then `install windows`: it makes a local `admin` with a
+  generated password (`windows-password` in its machine folder), autologon, OpenSSH and the AMD driver
+  alone, without AMD's software. SSH works with no network, so Windows is first online with telemetry off.
+- Put the public key into `windows/firstboot.ps1` and run it, the first time with a key from
+  `~/.ssh/id_*.pub`, which Guesthouse lets in, or the password:
   `ssh windows-vm 'powershell -NoProfile -ExecutionPolicy Bypass -Command -' < firstboot.ps1`. It adds
   the key, PowerShell as ssh's shell, permanent autologon, no sleep, lock screen or update restarts,
-  volume 0, and no telemetry, ads, suggestions, Bing search, Copilot, Recall or promo apps; restart
-  once for the search and Start settings.
+  volume 0, and no telemetry, error reports, ads, suggestions, Bing search, Copilot, Recall or promo
+  apps. Then stop it, `set windows network nat` and start it, which also applies the search and Start
+  settings.
 - `set windows allow-mcp on` lets `vm.py` take its screen and send input through Guesthouse's
   `ruxn-mcp`: QEMU's own display is not the GPU's, and Guesthouse keeps QMP to itself.

@@ -187,6 +187,8 @@ class Guesthouse:
         self.act({"type": "hotkey", "keys": names} if len(names) > 1 else {"type": "key", "key": names[0]})
 
     def click(self, x, y, right, double):
+        # ruxn-mcp takes positions in the session's last screenshot, 1280 wide when there was none
+        self.tool("screenshot", format="png", max_width=8192)
         self.act({"type": "double_click" if double else "click", "x": x, "y": y, "button": "right" if right else "left"})
 
     def text(self, text):
