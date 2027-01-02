@@ -190,6 +190,12 @@ def headunit():
     adb("root")
     adb("wait-for-device")
     adb("shell", "am", "start-foreground-service", "-n", f"{GEARHEAD}/.companion.DeveloperHeadUnitNetworkService")
+    # adb accepts the head unit's connection before the service listens, then drops it.
+    end = time.time() + 30
+    while ":5277 " not in adb("shell", "ss", "-ltn"):
+        if time.time() > end:
+            sys.exit("Android Auto's head unit service did not start listening")
+        time.sleep(0.5)
     adb("forward", "tcp:5277", "tcp:5277")
     home = SDK / "extras/google/auto"
     libcxx = sorted(SDK.glob("ndk/*/toolchains/llvm/prebuilt/linux-x86_64/lib/x86_64-unknown-linux-gnu"))
